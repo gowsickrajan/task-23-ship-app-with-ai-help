@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Student Task Manager{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a
+          class="brand"
+          href="{{ url_for('dashboard') if session.get('user_id') else url_for('login') }}"
+        >
+          Student Task Manager
+        </a>
+
+        <nav class="site-nav" aria-label="Primary navigation">
+          {% if session.get('user_id') %}
+          <span class="nav-user">Signed in as <strong>{{ session.get('username') }}</strong></span>
+          <a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
+          <form method="post" action="{{ url_for('logout') }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-secondary btn-sm">Log Out</button>
+          </form>
+          {% else %}
+          <a href="{{ url_for('login') }}" class="nav-link">Login</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Register</a>
+          {% endif %}
+        </nav>
+      </div>
+    </header>
+
+    <main class="main-container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-stack" aria-live="polite">
+          {% for category, message in messages %}
+          <div
+            class="flash flash--{{ category }}"
+            role="{{ 'alert' if category == 'error' else 'status' }}"
+          >
+            {{ message }}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+  </body>
+</html>

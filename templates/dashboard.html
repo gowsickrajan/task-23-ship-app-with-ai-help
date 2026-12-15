@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Student Task Manager{% endblock %}
+
+{% block content %}
+<section class="dashboard-header" aria-labelledby="dashboard-heading">
+  <div>
+    <h1 id="dashboard-heading">Your Study Tasks</h1>
+    <p class="subtitle">Add, search, filter, update, and complete your personal tasks.</p>
+  </div>
+
+  <div class="stats-grid" aria-label="Task summary">
+    <div class="stat-card">
+      <span class="stat-label">Total</span>
+      <span class="stat-value">{{ counts.total }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Pending</span>
+      <span class="stat-value stat-value--pending">{{ counts.pending }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Completed</span>
+      <span class="stat-value stat-value--completed">{{ counts.completed }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="dashboard-layout">
+  <aside class="panel" aria-labelledby="task-form-heading">
+    {% if editing_task %}
+    <h2 id="task-form-heading">Edit Task</h2>
+    <form
+      method="post"
+      action="{{ url_for('edit_task', task_id=editing_task.id) }}"
+      class="stack-form"
+      novalidate
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="field-group">
+        <label for="edit-title">Task Title</label>
+        <input
+          id="edit-title"
+          name="title"
+          type="text"
+          value="{{ editing_task.title }}"
+          maxlength="120"
+          required
+        />
+      </div>
+
+      <div class="field-group">
+        <label for="edit-description">Description</label>
+        <textarea
+          id="edit-description"
+          name="description"
+          rows="3"
+          maxlength="1000"
+        >{{ editing_task.description }}</textarea>
+      </div>
+
+      <div class="field-group">
+        <label for="edit-status">Status</label>
+        <select id="edit-status" name="status">
+          <option value="pending" {% if editing_task.status == 'pending' %}selected{% endif %}>
+            Pending
+          </option>
+          <option value="completed" {% if editing_task.status == 'completed' %}selected{% endif %}>
+            Completed
+          </option>
+        </select>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+    {% else %}
+    <h2 id="task-form-heading">Add New Task</h2>
+    <form method="post" action="{{ url_for('add_task') }}" class="stack-form" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="field-group">
+        <label for="task-title">Task Title</label>
+        <input
+          id="task-title"
+          name="title"
+          type="text"
+          placeholder="e.g., Complete Flask lab report"
+          maxlength="120"
+          required
+        />
+      </div>
+
+      <div class="field-group">
+        <label for="task-description">Description (optional)</label>
+        <textarea
+          id="task-description"
+          name="description"
+          rows="3"
+          placeholder="Notes, deadline, or submission link..."
+          maxlength="1000"
+        ></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Add Task</button>
+    </form>
+    {% endif %}
+  </aside>
+
+  <section class="panel" aria-labelledby="task-list-heading">
+    <div class="list-toolbar">
+      <h2 id="task-list-heading">Task List</h2>
+
+      <form method="get" action="{{ url_for('dashboard') }}" class="filter-form">
+        <div class="filter-field">
+          <label for="search-q" class="sr-only">Search tasks by title</label>
+          <input
+            id="search-q"
+            name="q"
+            type="search"
+            placeholder="Search by title..."
+            value="{{ search_query }}"
+          />
+        </div>
+
+        <div class="filter-field">
+          <label for="filter-status" class="sr-only">Filter by status</label>
+          <select id="filter-status" name="status">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-secondary">Apply</button>
+        {% if search_query or status_filter != 'all' %}
+        <a href="{{ url_for('dashboard') }}" class="btn btn-link">Reset</a>
+        {% endif %}
+      </form>
+    </div>
+
+    {% if tasks %}
+    <ul class="task-list">
+      {% for task in tasks %}
+      <li class="task-card task-card--{{ task.status }}">
+        <div class="task-main">
+          <div class="task-title-row">
+            <h3 class="task-title">{{ task.title }}</h3>
+            <span class="status-pill status-pill--{{ task.status }}">
+              {{ task.status | capitalize }}
+            </span>
+          </div>
+
+          {% if task.description %}
+          <p class="task-desc">{{ task.description }}</p>
+          {% endif %}
+
+          <p class="task-meta">
+            Created: {{ task.created_at }} &bull; Updated: {{ task.updated_at }}
+          </p>
+        </div>
+
+        <div class="task-actions">
+          <form
+            method="post"
+            action="{{ url_for('toggle_task', task_id=task.id) }}"
+            class="inline-form"
+          >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-sm btn-outline">
+              {{ 'Mark Pending' if task.status == 'completed' else 'Mark Completed' }}
+            </button>
+          </form>
+
+          <a
+            href="{{ url_for('dashboard', edit=task.id) }}"
+            class="btn btn-sm btn-secondary"
+          >
+            Edit
+          </a>
+
+          <form
+            method="post"
+            action="{{ url_for('delete_task', task_id=task.id) }}"
+            class="inline-form"
+            data-confirm-delete="Are you sure you want to delete '{{ task.title }}'?"
+          >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state">
+      {% if search_query or status_filter != 'all' %}
+        No tasks matched your current search or filter.
+      {% else %}
+        You have no tasks yet. Use the form to add your first task!
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
